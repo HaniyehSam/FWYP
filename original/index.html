@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>fightyourparents</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(function () {
+  var canvas = document.getElementById('c');
+  var g = canvas.getContext('2d');
+
+  var LEFT = 21, RIGHT = 22, CENTER = 3, TOP = 101, BOTTOM = 102, BASELINE = 0;
+  var FONT = 'Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+
+  var width = 0, height = 0, displayHeight = 0;
+  var mouseX = 0, mouseY = 0, pmouseY = 0;
+
+  var screenID = 'splash';
+  var mouseIsPressed = false;
+  var timelineIsDragged = false;
+  var currentDay = 0;
+  var dayHeight = 5;
+  var fontSize, fontSizeBig, fontSizeSmall;
+  var now = new Date();
+  var ch0, ch1, ch2;
+
+  // drawing state
+  var fillStyle = '#fff', strokeStyle = '#fff';
+  var curTextSize = 12, alignX = LEFT, alignY = BASELINE;
+
+  function gray(v) { return 'rgb(' + v + ',' + v + ',' + v + ')'; }
+  function rgb(r, gr, b) { return 'rgb(' + r + ',' + gr + ',' + b + ')'; }
+
+  function background(c) {
+    g.fillStyle = c;
+    g.fillRect(0, 0, width, height);
+  }
+  function fill(c) { fillStyle = c; }
+  function stroke(c) { strokeStyle = c; }
+  function textSize(s) {
+    curTextSize = s;
+    g.font = s + 'px ' + FONT;
+  }
+  function textAlign(x, y) { alignX = x; alignY = y === undefined ? BASELINE : y; }
+
+  function line(x1, y1, x2, y2) {
+    g.strokeStyle = strokeStyle;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(x1, y1);
+    g.lineTo(x2, y2);
+    g.stroke();
+  }
+
+  var metricsCache = {};
+  function metrics() {
+    var k = g.font;
+    if (!metricsCache[k]) {
+      var m = g.measureText('Hg');
+      var a = m.fontBoundingBoxAscent, d = m.fontBoundingBoxDescent;
+      if (!(a > 0)) a = curTextSize * 0.93;
+      if (!(d > 0)) d = curTextSize * 0.24;
+      metricsCache[k] = { ascent: a, descent: d };
+    }
+    return metricsCache[k];
+  }
+
+  function textLine(str, x, y) {
+    var w = g.measureText(str).width;
+    if (alignX === CENTER) x -= w / 2;
+    else if (alignX === RIGHT) x -= w;
+    g.fillText(str, x, y);
+  }
+
+  function text(str, x, y, w, h) {
+    g.fillStyle = fillStyle;
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+    var m = metrics();
+    if (w === undefined) {
+      if (alignY === CENTER) y += m.ascent / 2;
+      else if (alignY === TOP) y += m.ascent;
+      else if (alignY === BOTTOM) y -= m.descent;
+      textLine(str, x, y);
+      return;
+    }
+    // rectMode(CENTER)
+    var x1 = x - w / 2, y1 = y - h / 2;
+    var words = str.split(' ');
+    var lines = [], cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var test = cur ? cur + ' ' + words[i] : words[i];
+      if (cur && g.measureText(test).width > w) {
+        lines.push(cur);
+        cur = words[i];
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) lines.push(cur);
+    var lineHigh = m.ascent + m.descent;
+    var leading = lineHigh * 1.275;
+    var maxLines = Math.max(1, Math.floor((h - lineHigh) / leading) + 1);
+    if (lines.length > maxLines) lines.length = maxLines;
+    var by;
+    if (alignY === CENTER) {
+      by = y1 + m.ascent + (h - (lineHigh + leading * (lines.length - 1))) / 2;
+    } else if (alignY === BOTTOM) {
+      by = y1 + h - m.descent - leading * (lines.length - 1);
+    } else {
+      by = y1 + m.ascent;
+    }
+    var lx = alignX === CENTER ? x1 + w / 2 : alignX === RIGHT ? x1 + w : x1;
+    for (var j = 0; j < lines.length; j++) {
+      textLine(lines[j], lx, by + j * leading);
+    }
+  }
+
+  // nf(float, 2, 2)
+  function nf(v, left, right) {
+    var neg = v < 0;
+    var a = Math.abs(v);
+    var p = Math.pow(10, right);
+    var s = a * p;
+    var fl = Math.floor(s);
+    var diff = s - fl;
+    var r;
+    if (diff > 0.5) r = fl + 1;
+    else if (diff < 0.5) r = fl;
+    else r = (fl % 2 === 0) ? fl : fl + 1;
+    var ip = Math.floor(r / p);
+    var fp = String(r - ip * p);
+    while (fp.length < right) fp = '0' + fp;
+    var is = String(ip);
+    while (is.length < left) is = '0' + is;
+    return (neg ? '-' : '') + is + (right > 0 ? '.' + fp : '');
+  }
+
+  function dayOfYear(d) {
+    return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) -
+                       Date.UTC(d.getFullYear(), 0, 1)) / 86400000) + 1;
+  }
+
+  function Character(y, m, d) {
+    this.isYou = false;
+    this.name = '';
+    this.c = gray(0);
+    this.b = new Date(y, m - 1, d);
+    this.daysLivedUntilNow = this.daysAtDate(now);
+  }
+
+  Character.prototype.display = function () {
+    var timelineY = Math.floor(height / 3);
+    background(this.c);
+    stroke(gray(255));
+    fill(gray(255));
+    textSize(fontSize);
+    line(0, timelineY, width, timelineY);
+    textAlign(RIGHT, BOTTOM);
+    text(this.name, width - 30, timelineY - 5);
+    textAlign(RIGHT, TOP);
+    text('y: ' + nf(this.ageInYearsAtDate(this.dateAfterDays(currentDay)), 2, 2), width - 30, timelineY + 5);
+
+    textSize(fontSizeSmall);
+    textAlign(LEFT, CENTER);
+    stroke(gray(200));
+    fill(gray(200));
+    var x = 30;
+    line(x, timelineY + dayHeight * (currentDay - 0), x, timelineY + dayHeight * (currentDay - this.daysLivedUntilNow));
+    var nowY = dayHeight * (currentDay - this.daysLivedUntilNow);
+    line(x, timelineY + nowY, x + 5, timelineY + nowY);
+    text(this.dateAsString(this.dateAfterDays(this.daysLivedUntilNow)), x + 10, timelineY + nowY);
+
+    for (var i = 0; i < 100; i++) {
+      var date = new Date(1940 + i, 0, 1);
+      var dateY = dayHeight * (currentDay - this.daysAtDate(date));
+      line(x, timelineY + dateY, x + 5, timelineY + dateY);
+      text(this.dateAsString(date), x + 10, timelineY + dateY);
+    }
+  };
+
+  Character.prototype.daysAtDate = function (date) {
+    return Math.trunc((date.getTime() - this.b.getTime()) / 86400000);
+  };
+
+  Character.prototype.dateAfterDays = function (days) {
+    var d = new Date();
+    d.setFullYear(this.b.getFullYear(), this.b.getMonth(), this.b.getDate());
+    d.setDate(d.getDate() + days);
+    return d;
+  };
+
+  Character.prototype.ageInYearsAtDate = function (date) {
+    var doy = dayOfYear(date);
+    var doyB = dayOfYear(this.b);
+    var years = Math.fround(date.getFullYear() - this.b.getFullYear());
+    return Math.fround(years + Math.fround(Math.fround(doy - doyB) / 365));
+  };
+
+  Character.prototype.dateAsString = function (d) {
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  };
+
+  function size() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var cw = vw, chh = vh;
+    if (vw > vh) {
+      // keep the phone's portrait shape on wide screens
+      chh = vh;
+      cw = Math.round(vh * 9 / 16);
+    }
+    var dpr = window.devicePixelRatio || 1;
+    canvas.style.width = cw + 'px';
+    canvas.style.height = chh + 'px';
+    width = canvas.width = Math.round(cw * dpr);
+    height = canvas.height = Math.round(chh * dpr);
+    displayHeight = height;
+    fontSize = Math.floor(displayHeight / 30);
+    fontSizeBig = Math.floor(displayHeight / 25);
+    fontSizeSmall = Math.floor(displayHeight / 35);
+    metricsCache = {};
+  }
+
+  function setup() {
+    size();
+    ch0 = new Character(1976, 11, 13);
+    ch0.isYou = true;
+    ch0.name = 'you';
+    ch0.c = gray(0);
+    ch1 = new Character(1944, 11, 4);
+    ch1.name = 'your mother';
+    ch1.c = rgb(100, 0, 0);
+    ch2 = new Character(1943, 6, 29);
+    ch2.name = 'your father';
+    ch2.c = rgb(0, 0, 100);
+    currentDay = ch0.daysLivedUntilNow;
+  }
+
+  function draw() {
+    fill(gray(255));
+    if (screenID === 'splash') {
+      background(gray(0));
+      textSize(fontSizeBig);
+      text('Fight!', Math.floor(width / 2), Math.floor(height / 2));
+      textSize(fontSize);
+      text('You vs. Your Parents', Math.floor(width / 2), Math.floor(height / 2) + 24);
+    }
+    if (screenID === 's0') ch0.display();
+    if (screenID === 's1') ch1.display();
+    if (screenID === 's2') ch2.display();
+    if (screenID === 'info') {
+      background(gray(255));
+      textSize(fontSize);
+      fill(gray(0));
+      text('I never want to be like my parents', Math.floor(width / 2), Math.floor(height / 2), width - 20, height - 200);
+    }
+  }
+
+  function mousePressed() {
+    var third = Math.floor(width / 3);
+    mouseIsPressed = true;
+    if (screenID === 'splash' && mouseIsPressed) {
+      screenID = 's0';
+      mouseIsPressed = false;
+    }
+    if (screenID === 'info' && mouseIsPressed) {
+      if (mouseX > third * 2) screenID = 's0';
+      mouseIsPressed = false;
+    }
+    if (screenID === 's0' && mouseIsPressed) {
+      if (mouseX < third) screenID = 'info';
+      if (mouseX > third * 2) screenID = 's1';
+      mouseIsPressed = false;
+    }
+    if (screenID === 's1' && mouseIsPressed) {
+      if (mouseX < third) screenID = 's0';
+      if (mouseX > third * 2) screenID = 's2';
+      mouseIsPressed = false;
+    }
+    if (screenID === 's2' && mouseIsPressed) {
+      if (mouseX < third) screenID = 's1';
+      mouseIsPressed = false;
+    }
+    if (screenID === 's0' || screenID === 's1' || screenID === 's2') {
+      timelineIsDragged = true;
+    }
+  }
+
+  function mouseDragged() {
+    if (timelineIsDragged) {
+      currentDay = currentDay + Math.trunc((mouseY - pmouseY) / dayHeight);
+    }
+  }
+
+  function mouseReleased() {
+    timelineIsDragged = false;
+  }
+
+  var activePointer = null;
+
+  function pos(e) {
+    var r = canvas.getBoundingClientRect();
+    var sx = canvas.width / r.width, sy = canvas.height / r.height;
+    return { x: Math.round((e.clientX - r.left) * sx), y: Math.round((e.clientY - r.top) * sy) };
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    if (activePointer !== null) return;
+    activePointer = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    var p = pos(e);
+    mouseX = p.x; mouseY = p.y; pmouseY = p.y;
+    mousePressed();
+    e.preventDefault();
+  });
+
+  canvas.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== activePointer) return;
+    var p = pos(e);
+    pmouseY = mouseY;
+    mouseX = p.x; mouseY = p.y;
+    mouseDragged();
+    e.preventDefault();
+  });
+
+  function up(e) {
+    if (e.pointerId !== activePointer) return;
+    activePointer = null;
+    mouseReleased();
+  }
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  window.addEventListener('resize', size);
+
+  function loop() {
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  setup();
+  loop();
+})();
+</script>
+</body>
+</html>
