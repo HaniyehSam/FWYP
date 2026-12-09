@@ -154,6 +154,7 @@ button:focus-visible, .btn:focus-within { outline: none; text-decoration: underl
 .f-miles li.loss .m-title { text-decoration: line-through; text-decoration-thickness: 2px; }
 .verdict { order: -1; flex: none; font-weight: 800; }
 .f-miles li.win, .f-miles li.loss { opacity: 1; }
+.first { flex: none; font-size: 11px; font-weight: 800; padding: 1px 5px; background: #fff; color: #000; }
 
 .f-count { position: absolute; right: 18px; bottom: 12px; font-size: clamp(48px, 7vw, 96px); font-weight: 900; line-height: 1; letter-spacing: -.04em; pointer-events: none; }
 .f-count.pop { animation: pop .45s cubic-bezier(.3, 1.6, .5, 1); }

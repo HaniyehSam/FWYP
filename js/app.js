@@ -21,7 +21,6 @@
     return b;
   };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const lowerFirst = s => /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
   const upperFirst = s => s ? s[0].toUpperCase() + s.slice(1) : s;
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -33,9 +32,9 @@
     hinted: false,
     verdicts: {}, // your judgement per milestone: 'win' or 'loss'
     fighters: [
-      { id: 'you', label: 'you', birth: '1976-12-13', color: '#111111', photos: [], milestones: [] },
-      { id: 'mother', label: 'your mother', birth: '1944-05-13', color: '#8e1b1b', photos: [], milestones: [] },
-      { id: 'father', label: 'your father', birth: '1943-07-29', color: '#1d3b70', photos: [], milestones: [] },
+      { id: 'you', label: 'me', birth: '1976-12-13', color: '#111111', photos: [], milestones: [] },
+      { id: 'mother', label: 'my mother', birth: '1944-05-13', color: '#8e1b1b', photos: [], milestones: [] },
+      { id: 'father', label: 'my father', birth: '1943-07-29', color: '#1d3b70', photos: [], milestones: [] },
     ],
   });
 
@@ -110,6 +109,12 @@
       s.opponent = s.fighters[1] ? s.fighters[1].id : '';
     }
     s.quizBest = s.quizBest || 0;
+    // it's your diary: "me", "my mother"
+    s.fighters.forEach((f, i) => {
+      if (f.famous) return;
+      if (i === 0 && f.label === 'you') f.label = 'me';
+      else if (/^your /.test(f.label || '')) f.label = 'my ' + f.label.slice(5);
+    });
     s.verdicts = s.verdicts || {};
     return s;
   }
@@ -359,6 +364,7 @@
       li.title = 'tap to judge: a win, a loss, or no verdict';
       li.append(el('span', 'm-age', `at ${Dates.ageText(f.birth, x.m.date)}`), el('span', 'm-title', x.m.title));
       if (x.verdict) li.append(el('span', 'verdict', x.verdict === 'win' ? '✓' : '✗'));
+      if (wasFirst(f, x)) li.append(el('span', 'first', 'first'));
       c.list.append(li);
     });
 
@@ -375,75 +381,24 @@
     node.classList.add(cls);
   }
 
-  function line(f, x) {
-    return `${f === you() ? 'I' : f.label} ${lowerFirst(x.m.title.trim())}`;
+  // Who did it first: the youngest of everyone on screen to reach this kind of milestone.
+  let onScreen = [];
+  function wasFirst(f, x) {
+    if (!x.kind) return false;
+    const ages = onScreen.map(g => {
+      const t = timeline(g).filter(t => t.kind === x.kind).sort((a, b) => a.d - b.d)[0];
+      return t ? t.age : null;
+    });
+    const mine = ages[onScreen.indexOf(f)];
+    const others = ages.filter((a, i) => a != null && onScreen[i] !== f);
+    return mine === x.age && others.length > 0 && others.every(a => a > mine);
   }
 
-  // One sentence under the fight: a duel, what happened this year, or the score.
-  function thought(y, o, won) {
-    const age = Math.floor(current / YEAR);
-    if (!o) return 'Nobody to fight. Pick someone at the top.';
-    const nothing = !milesOf(y).length && !milesOf(o).length && !photosOf(y).length && !photosOf(o).length;
-    if (nothing) return 'No evidence yet. Tap edit and add milestones and pictures, or pick someone famous at the top.';
-
-    if (!state.judged && (reached(y).length || reached(o).length)) {
-      return 'Tap a note to judge it. A win or a loss, in your eyes. Only your verdicts count.';
-    }
-
-    const recent = (f) => reached(f).filter(x => current - x.d <= YEAR);
-    const mine = recent(y).pop();
-    const theirs = recent(o).pop();
-
-    // who did it first?
-    const latest = [mine, theirs].filter(x => x && x.kind).sort((a, b) => b.d - a.d)[0];
-    if (latest) {
-      const du = Game.duels(timeline(y), timeline(o)).find(d => d.kind === latest.kind);
-      if (du && du.you && du.them) {
-        const w = du.winner === 0 ? 'I was first!' : du.winner === 1 ? `${upperFirst(o.label)} was first.` : 'Same age. A draw.';
-        return `${upperFirst(du.label)}: me at ${Dates.ageText(y.birth, du.you.m.date)}, ${o.label} at ${Dates.ageText(o.birth, du.them.m.date)}. ${w}`;
-      }
-    }
-
-    if (current > lived(y)) {
-      return `I haven't been ${age} yet.` + (theirs ? ` At ${age}, ${line(o, theirs)}.` : '');
-    }
-    if (current > lived(o) && Dates.valid(o.until)) {
-      return `${upperFirst(o.label)} didn't live to be ${age}.` + (mine ? ` At ${age}, ${line(y, mine)}.` : '');
-    }
-    if (theirs && mine) return `At ${age}, ${line(o, theirs)}. And ${line(y, mine)}.`;
-    if (theirs) return `At ${age}, ${line(o, theirs)}.`;
-    if (mine) return `At ${age}, ${line(y, mine)}.`;
-    const lead = won[0] > won[1] ? 'I am ahead.' : won[1] > won[0] ? `${upperFirst(o.label)} is ahead.` : 'Dead even.';
-    return `By ${age}, in my eyes: me ${won[0]}, ${o.label} ${won[1]}. ${lead}`;
-  }
-
-  // The same, with two opponents.
-  function thoughtThree(y, o, two, won) {
-    const all = [y, o, two];
-    const age = Math.floor(current / YEAR);
-    const name = f => f === y ? 'me' : f.label;
-    if (!state.judged && all.some(f => reached(f).length)) {
-      return 'Tap a note to judge it. A win or a loss, in your eyes. Only your verdicts count.';
-    }
-    const recent = all.map(f => reached(f).filter(x => current - x.d <= YEAR).pop()).map((x, i) => x && { f: all[i], x });
-
-    // who did it first, of the three?
-    const latest = recent.filter(r => r && r.x.kind).sort((a, b) => b.x.d - a.x.d)[0];
-    if (latest) {
-      const kind = latest.x.kind;
-      const firsts = all.map(f => ({ f, x: timeline(f).filter(t => t.kind === kind).sort((a, b) => a.d - b.d)[0] })).filter(r => r.x);
-      if (firsts.length > 1) {
-        firsts.sort((a, b) => a.x.age - b.x.age);
-        const who = firsts[0].f === y ? 'I was first!' : `${upperFirst(firsts[0].f.label)} was first.`;
-        return `${upperFirst(Game.kindLabel(kind))}: ` + firsts.map(r => `${name(r.f)} at ${Dates.ageText(r.f.birth, r.x.m.date)}`).join(', ') + `. ${who}`;
-      }
-    }
-    const now = recent.filter(Boolean);
-    if (now.length) return `At ${age}, ` + now.map(r => line(r.f, r.x)).join('. And ') + '.';
-    const best = Math.max(...won);
-    const leaders = all.filter((f, i) => won[i] === best);
-    const lead = leaders.length > 1 ? 'Nobody is ahead.' : leaders[0] === y ? 'I am ahead.' : `${upperFirst(leaders[0].label)} is ahead.`;
-    return `By ${age}, in my eyes: ` + all.map((f, i) => `${name(f)} ${won[i]}`).join(', ') + `. ${lead}`;
+  // Hardly any words: the player does the talking. Just how to play, until they've got it.
+  function hint(side) {
+    if (!state.hinted) return 'drag up and down · swipe sideways';
+    if (!state.judged && side.some(f => reached(f).length)) return 'tap a line: win, loss, nothing';
+    return '';
   }
 
   function render() {
@@ -454,6 +409,7 @@
     const o = opp();
     const two = second();
     const side = [y, o, two].filter(Boolean);
+    onScreen = side;
     const won = side.length > 1 ? Game.score(...side.map(f => reached(f))) : [0];
     renderFighter(y, 0, won[0]);
     renderFighter(o, 1, won[1] || 0);
@@ -462,9 +418,7 @@
     if (two) renderFighter(two, 2, won[2]);
     lastScore = won;
 
-    $('#thought').textContent = !state.hinted
-      ? 'Drag up and down to live through the years. Swipe sideways for the next fight.'
-      : two ? thoughtThree(y, o, two, won) : thought(y, o, won);
+    $('#thought').textContent = hint(side);
     updateBadge();
     drawRuler();
   }
@@ -911,7 +865,7 @@
 
     const who = el('div', 'ed-who');
     who.append(
-      field('called', input('text', f.label, v => { f.label = v; if (tabBtn) tabBtn.textContent = v || 'new'; changed(); }, { maxLength: 40, placeholder: f === you() ? 'you' : 'your grandmother' })),
+      field('called', input('text', f.label, v => { f.label = v; if (tabBtn) tabBtn.textContent = v || 'new'; changed(); }, { maxLength: 40, placeholder: f === you() ? 'me' : 'my grandmother' })),
       field('born', born, bornNote),
       field('until', until, untilNote),
       field('colour', input('color', f.color, v => {
@@ -1005,7 +959,7 @@
     });
     msHead.append(addM);
     ms.append(msHead);
-    const who = f === you() ? 'you' : (f.label || 'they');
+    const who = f === you() ? 'I' : (f.label || 'they');
     ms.append(el('p', 'ed-none', `Write them so they finish the sentence “At 24, ${who} …”, e.g. “moved to Berlin”, “got married”. Not sure of the date? Type just the year and tick ≈. Pick a type to make it a head-to-head duel.`));
 
     const list = el('div', 'ed-miles');
@@ -1137,7 +1091,7 @@
       if (!ms.length && !ps.length) continue;
       const group = el('section', 'ed-sec');
       group.style.setProperty('--c', f.color);
-      group.append(el('h3', 'prop-who', f === you() ? 'about you' : `about ${f.label}`));
+      group.append(el('h3', 'prop-who', f === you() ? 'about me' : `about ${f.label}`));
       ms.forEach(m => {
         const row = el('div', 'prop');
         row.append(
@@ -1248,7 +1202,7 @@
   // People are matched by birth date: your "mother" is her "you".
   async function merge(data) {
     let n = 0;
-    const from = data.fighters[0] && data.fighters[0].label !== 'you' ? data.fighters[0].label : '';
+    const from = data.fighters[0] && !['you', 'me'].includes(data.fighters[0].label) ? data.fighters[0].label : '';
     for (const g of data.fighters) {
       const match = g.famous
         ? state.fighters.find(f => f.famous === g.famous)

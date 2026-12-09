@@ -27,7 +27,7 @@ something to fight with (`js/sample.js`). Change it to your own life in **edit**
   loss is a point for everyone else. Only your verdicts count, so the same life can
   score completely differently for your sister.
 - **Who did it first:** give a milestone a type (finished school, first job, moved out,
-  got married, first child). The line at the bottom says who got there first.
+  got married, first child). Whoever got there youngest gets a small **first** next to it.
 - **Quiz:** first choose who it's about, then guess how old they were when something
   happened. Exact is 5 points, each year off costs one.
 
@@ -35,7 +35,7 @@ something to fight with (`js/sample.js`). Change it to your own life in **edit**
 
 Tap **edit**. Each fighter has pictures and milestones.
 
-- Write milestones so they finish the sentence "At 24, you …": *moved to Berlin*,
+- Write milestones so they finish the sentence "At 24, I …": *moved to Berlin*,
   *got married*.
 - Dates can be vague: `1968-05-20`, `1968-05` or just `1968`. Tick **≈** for "around".
 - Pictures need the date they were taken. Just the year is fine.
