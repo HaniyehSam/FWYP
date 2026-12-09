@@ -401,9 +401,24 @@
     return '';
   }
 
+  // How old you are at this point: years and days, all the days, and how far from today.
+  const plural = (n, w) => `${n.toLocaleString('en')} ${w}${n === 1 ? '' : 's'}`;
+  function showAge() {
+    const years = Math.floor(current / YEAR);
+    const days = Math.floor(current - years * YEAR);
+    $('#age-num').textContent = years;
+    $('#age-yd').textContent = `${years === 1 ? 'year' : 'years'}, ${plural(days, 'day')}`;
+    $('#age-days').textContent = `${plural(Math.floor(current), 'day')} old`;
+    const off = current - lived(you());
+    const span = d => d >= YEAR - 1 ? plural(Math.round(d / YEAR), 'year') : plural(Math.round(d), 'day');
+    const when = $('#age-when');
+    when.textContent = Math.abs(off) < 1 ? 'today' : off < 0 ? `${span(-off)} ago` : `in ${span(off)}`;
+    when.classList.toggle('on', Math.abs(off) < 1);
+  }
+
   function render() {
     dirty = false;
-    $('#age-num').textContent = Math.floor(current / YEAR);
+    showAge();
 
     const y = you();
     const o = opp();
@@ -480,6 +495,24 @@
       if (big) ctx.fillText(String(k), 18, yy);
     }
     ctx.globalAlpha = 1;
+
+    // today, when you've scrolled away from it
+    const ty = Math.round(y(lived(you()))) + 0.5;
+    if (Math.abs(ty - cy) > 6 && ty > 0 && ty < h) {
+      ctx.strokeStyle = '#fff';
+      ctx.fillStyle = '#fff';
+      ctx.globalAlpha = 0.7;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.moveTo(0, ty);
+      ctx.lineTo(w, ty);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = 'bold 11px ' + getComputedStyle(document.body).fontFamily;
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('today', 4, ty - 3);
+      ctx.globalAlpha = 1;
+    }
 
     // now line
     ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--ink').trim() || '#fff';

@@ -169,7 +169,12 @@ button:focus-visible, .btn:focus-within { outline: none; text-decoration: underl
   padding: 12px 18px 12px 30px;
   cursor: default;
 }
-.now-age { flex: none; font-size: 44px; font-weight: 900; letter-spacing: -.04em; line-height: 1; min-width: 1.4em; font-variant-numeric: tabular-nums; }
+.now-age { flex: none; display: flex; align-items: center; gap: 10px; }
+.now-years { font-size: 44px; font-weight: 900; letter-spacing: -.04em; line-height: 1; min-width: 1.2em; font-variant-numeric: tabular-nums; }
+.now-detail { display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.now-detail > span + span { color: var(--muted); }
+.when { font-weight: 700; color: var(--ink); white-space: nowrap; }
+.when.on { background: #fff; color: #000; padding: 1px 6px; }
 #thought { margin: 0; font-size: 15px; line-height: 1.4; }
 
 .menu {
@@ -204,7 +209,8 @@ button:focus-visible, .btn:focus-within { outline: none; text-decoration: underl
   .three .f-count { font-size: 36px; }
   .f-count { right: 10px; bottom: 8px; font-size: 44px; }
   .now { padding: 10px 14px 10px 26px; gap: 12px; }
-  .now-age { font-size: 36px; }
+  .now-years { font-size: 36px; }
+  .now-detail { font-size: 12px; }
   #thought { font-size: 14px; }
 }
 
