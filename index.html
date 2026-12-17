@@ -21,8 +21,14 @@
   </section>
 
   <main id="arena" hidden>
-    <nav class="names" id="pager" aria-label="pick your opponent"></nav>
-    <div class="fighters" id="fighters"></div>
+    <header class="top">
+      <p class="vs" id="vs"></p>
+      <nav class="names" id="pager" aria-label="who is in the fight"></nav>
+    </header>
+    <div class="stage" id="stage">
+      <canvas id="ruler" aria-hidden="true"></canvas>
+      <div class="lanes" id="lanes"></div>
+    </div>
     <div class="now">
       <div class="now-age">
         <span id="age-num" class="now-years">0</span>
@@ -37,9 +43,9 @@
       <button id="show-info">Fight!</button>
       <button id="go-today">today</button>
       <button id="open-quiz">quiz</button>
+      <button id="open-loud">out loud</button>
       <button id="open-editor">edit <span class="badge" id="badge" hidden></span></button>
     </nav>
-    <canvas id="ruler" aria-hidden="true"></canvas>
   </main>
 
   <div id="editor" class="editor" hidden>

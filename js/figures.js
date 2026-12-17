@@ -1,6 +1,6 @@
 // Famous opponents. Text only: add your own pictures of them in the editor.
 // Milestones finish the sentence "At 24, Mozart …". Dates follow js/dates.js.
-// `kind` pairs milestones up for "who did it first" (see js/game.js).
+// `kind` pairs milestones up for "who did it first" and for challenges (see js/game.js).
 const FIGURES = [
   {
     key: 'diana',
@@ -14,13 +14,13 @@ const FIGURES = [
       { date: '1981-02-24', title: 'gets engaged to Prince Charles' },
       { date: '1981-07-29', title: "marries Prince Charles at St Paul's Cathedral", kind: 'married' },
       { date: '1982-06-21', title: 'has her first son, William', kind: 'child' },
-      { date: '1984-09-15', title: 'has her second son, Harry' },
+      { date: '1984-09-15', title: 'has her second son, Harry', kind: 'child' },
       { date: '1985-07-13', title: 'goes to Live Aid' },
       { date: '1985-11-09', title: 'dances with John Travolta at the White House' },
       { date: '1992-02-11', title: 'visits the Taj Mahal alone' },
       { date: '1992-12-09', title: 'separates from Charles' },
       { date: '1995-11-20', title: 'gives the BBC Panorama interview' },
-      { date: '1996-08-28', title: 'gets divorced' },
+      { date: '1996-08-28', title: 'gets divorced', kind: 'divorce' },
       { date: '1997-01', title: 'walks through a minefield in Angola' },
       { date: '1997-06-18', title: 'meets Mother Teresa' },
     ],
@@ -45,6 +45,27 @@ const FIGURES = [
     ],
   },
   {
+    key: 'beethoven',
+    label: 'Beethoven',
+    birth: '~1770-12-16',
+    until: '1827-03-26',
+    color: '#5a2d1c',
+    bio: 'Ludwig van Beethoven, composer, from Bonn. Only his baptism, on 17 December 1770, is on record; his birthday is a day or so before.',
+    milestones: [
+      { date: '1778-03-26', title: 'plays his first public concert, in Cologne' },
+      { date: '1782', title: 'has his first piece of music printed' },
+      { date: '1784', title: 'gets paid as an organist at the court in Bonn', kind: 'job' },
+      { date: '1787-07-17', title: 'loses his mother' },
+      { date: '1792-11', title: 'moves to Vienna to study with Haydn', kind: 'moved' },
+      { date: '1795-03-29', title: 'plays in public in Vienna for the first time' },
+      { date: '1800-04-02', title: 'premieres his First Symphony' },
+      { date: '1802-10-06', title: 'writes down that he is going deaf, in Heiligenstadt' },
+      { date: '1808-12-22', title: 'premieres the Fifth and Sixth Symphonies on one night' },
+      { date: '1812-07-06', title: 'writes to his "Immortal Beloved"' },
+      { date: '1824-05-07', title: 'premieres the Ninth Symphony and cannot hear the applause' },
+    ],
+  },
+  {
     key: 'elvis',
     label: 'Elvis',
     birth: '1935-01-08',
@@ -62,7 +83,7 @@ const FIGURES = [
       { date: '1968-02-01', title: 'has his daughter, Lisa Marie', kind: 'child' },
       { date: '1968-12-03', title: 'makes his comeback on TV' },
       { date: '1973-01-14', title: 'plays Aloha from Hawaii, broadcast worldwide' },
-      { date: '1973-10-09', title: 'gets divorced' },
+      { date: '1973-10-09', title: 'gets divorced', kind: 'divorce' },
     ],
   },
   {
@@ -96,7 +117,7 @@ const FIGURES = [
       { date: '1902-06', title: 'starts working at the patent office in Bern', kind: 'job' },
       { date: '1903-01-06', title: 'marries Mileva Marić', kind: 'married' },
       { date: '1905', title: 'publishes four papers that change physics' },
-      { date: '1919-06-02', title: 'marries Elsa Löwenthal' },
+      { date: '1919-06-02', title: 'marries Elsa Löwenthal', kind: 'married' },
       { date: '1922-11', title: 'is awarded the Nobel Prize in Physics' },
       { date: '1933-10', title: 'emigrates to the United States', kind: 'moved' },
     ],
@@ -113,10 +134,10 @@ const FIGURES = [
       { date: '1962-08-23', title: 'marries Cynthia Powell', kind: 'married' },
       { date: '1962-10-05', title: 'releases the first Beatles single, "Love Me Do"' },
       { date: '1963-04-08', title: 'has his first son, Julian', kind: 'child' },
-      { date: '1969-03-20', title: 'marries Yoko Ono' },
+      { date: '1969-03-20', title: 'marries Yoko Ono', kind: 'married' },
       { date: '1970-04', title: 'sees the Beatles break up' },
       { date: '1971-09', title: 'moves to New York', kind: 'moved' },
-      { date: '1975-10-09', title: 'has his second son, Sean' },
+      { date: '1975-10-09', title: 'has his second son, Sean', kind: 'child' },
     ],
   },
   {
@@ -130,8 +151,8 @@ const FIGURES = [
       { date: '1925-09-17', title: 'is badly hurt in a bus accident and starts painting' },
       { date: '1929-08-21', title: 'marries Diego Rivera', kind: 'married' },
       { date: '1938-11', title: 'has her first solo exhibition, in New York' },
-      { date: '1939-11', title: 'divorces Diego Rivera' },
-      { date: '1940-12-08', title: 'marries Diego Rivera again' },
+      { date: '1939-11', title: 'divorces Diego Rivera', kind: 'divorce' },
+      { date: '1940-12-08', title: 'marries Diego Rivera again', kind: 'married' },
       { date: '1953-04', title: 'has her first solo exhibition in Mexico' },
     ],
   },

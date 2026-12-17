@@ -3,6 +3,8 @@
 //   "1968-05"     sometime in May 1968
 //   "1968"        sometime in 1968
 //   "~1968"       around 1968 (a "~" in front works with any of the above)
+// On top of that, pictures and milestones can say how sure they are: "blur" is
+// how many months either way the real date could be. "~" without a blur counts as a year.
 const Dates = (() => {
   'use strict';
 
@@ -53,9 +55,11 @@ const Dates = (() => {
   }
 
   // Age at a date, e.g. "24" or "~24" when the dates are too vague to be sure.
-  function ageText(birth, date) {
+  // Pass the blur of the date too, if it has one.
+  function ageText(birth, date, blur) {
     const b = read(birth), d = read(date);
     if (!b || !d) return '';
+    if (+blur > 0) return '~' + Math.max(0, years(b.ms, d.ms));
     if (d.to < b.from) return 'before birth';
     const mid = Math.max(0, years(b.ms, d.ms));
     const lo = Math.max(0, years(b.to, d.from));
@@ -74,7 +78,25 @@ const Dates = (() => {
     return r.around ? 'around ' + txt : txt;
   }
 
+  // The whole stretch something could be from: { best, from, to } in ms.
+  function span(s, blur) {
+    const r = read(s);
+    if (!r) return null;
+    const months = blur != null && blur !== '' ? +blur || 0 : r.around ? 12 : 0;
+    const pad = months * (YEAR / 12) * DAY;
+    return { best: r.ms, from: r.from - pad, to: r.to + pad, months };
+  }
+
+  // How sure: the choices in the editor, in months either way.
+  const SURE = [
+    { months: 0, label: 'sure' },
+    { months: 3, label: '± 3 months' },
+    { months: 12, label: '± 1 year' },
+    { months: 24, label: '± 2 years' },
+    { months: 60, label: '± 5 years' },
+  ];
+
   const iso = t => new Date(t).toISOString().slice(0, 10);
 
-  return { DAY, YEAR, read, valid, ms, years, ageText, pretty, iso, todayMs };
+  return { DAY, YEAR, SURE, read, valid, ms, span, years, ageText, pretty, iso, todayMs };
 })();
